@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BillForm from '../components/BillForm.astro';
+import UpdatePopup from '../components/UpdatePopup.astro';
+---
+<BaseLayout>
+  <UpdatePopup />
+  <h1>
+  <a href="/" class="home-link">Nebeng Bayar</a>
+</h1>
+  <div class="tagline">Bagi rata tagihan tanpa drama.</div>
+  <BillForm />
+  <div id="summaryView" hidden></div>
+  <div id="sharedView" hidden></div>
+  <script>import '../scripts/app.js';</script>
+</BaseLayout>

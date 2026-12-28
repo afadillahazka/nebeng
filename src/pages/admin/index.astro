@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isAdmin } from '../../lib/admin-auth';
+export const prerender = false;
+const loggedIn = isAdmin(Astro.request);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+<BaseLayout title="Admin | Nebeng Bayar">
+  <main class="receipt admin-page">
+    <h1>Admin Nebeng Bayar</h1>
+    {!loggedIn ? <form id="loginForm" class="admin-login">
+      <label for="username">Username</label><input id="username" autocomplete="username" required />
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required />
+      <button class="btn btn-save" type="submit">Login Superadmin</button>
+      <p id="message" role="alert"></p>
+    </form> : <section id="dashboard">
+      <div class="admin-toolbar"><p>Role: <strong>superadmin</strong> | Read-only</p><button id="logout" type="button" class="btn btn-secondary">Logout</button></div>
+      <form id="filterForm" class="admin-filters">
+        <div><label for="query">Cari ID / Restoran</label><input id="query" placeholder="ID tagihan atau nama restoran" maxlength="100" /></div>
+        <div><label for="dateFrom">Dari tanggal</label><input id="dateFrom" type="date" /></div>
+        <div><label for="dateTo">Sampai tanggal</label><input id="dateTo" type="date" /></div>
+        <button class="btn btn-save" type="submit">Cari</button><button class="btn btn-secondary" type="button" id="resetFilters">Reset</button>
+      </form>
+      <div class="admin-table-wrap"><table><thead><tr><th>ID</th><th>Restoran</th><th>Pemesan</th><th>Grand Total</th><th>Dibuat</th><th>Detail</th></tr></thead><tbody id="billRows"><tr><td colspan="6">Memuat...</td></tr></tbody></table></div>
+      <div class="admin-pagination"><button id="prev" type="button" class="btn btn-secondary">Sebelumnya</button><span id="pageLabel"></span><button id="next" type="button" class="btn btn-secondary">Berikutnya</button></div>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="detailPanel" class="admin-detail" hidden aria-live="polite"><div class="admin-toolbar"><h2>Detail Tagihan</h2><button id="closeDetail" class="btn btn-secondary" type="button">Tutup</button></div><div id="detailContent"></div></section>
+    </section>}
+  </main>
+  <style>
+    .admin-page{max-width:900px;margin:0 auto}.admin-login{margin-top:24px}.admin-login label{margin-top:12px}.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0}.admin-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;align-items:end}.admin-filters .btn{margin:0}.admin-table-wrap{overflow-x:auto;margin-top:20px}.admin-table-wrap table{min-width:620px}.admin-pagination{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}.admin-detail{margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:6px}.admin-detail h2{font-size:15px}.admin-detail-person{border-top:1px solid var(--line);padding:12px 0}.admin-detail-person p{margin:5px 0;font-size:13px}.admin-detail-item{padding-left:12px;color:var(--muted);overflow-wrap:anywhere}.admin-detail-meta{font-size:13px;line-height:1.7}.admin-detail-meta strong{color:var(--ink)}@media(max-width:640px){.admin-filters{grid-template-columns:1fr}.admin-toolbar{flex-wrap:wrap}}
+  </style>
+  <script>
+    const el = id => document.getElementById(id);
+    const message = el('message');
+    el('loginForm')?.addEventListener('submit', async e => {
+      e.preventDefault(); message.textContent = '';
+      try { const res = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: el('username').value, password: el('password').value }) });
+        if (res.ok) location.reload(); else message.textContent = 'Username atau password salah.';
+      } catch { message.textContent = 'Gagal menghubungi server.'; }
+    });
+    let page = 1, pages = 1, requestNumber = 0;
+    const fmt = n => n == null || !Number.isFinite(Number(n)) ? '-' : new Intl.NumberFormat('id-ID').format(Number(n));
+    const text = (parent, tag, value, cls) => { const node = document.createElement(tag); node.textContent = String(value ?? '-'); if(cls) node.className = cls; parent.append(node); return node; };
+    async function load() {
+      const requestId = ++requestNumber;
+      message.textContent = 'Memuat data...';
+      const qs = new URLSearchParams({ page: String(page), q: el('query').value.trim(), from: el('dateFrom').value, to: el('dateTo').value });
+      try {
+        const res = await fetch(`/api/admin/bills?${qs}`, { cache: 'no-store' });
+        if (res.status === 401) { location.reload(); return; }
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Gagal memuat data');
+        if (requestId !== requestNumber) return;
+        page = data.page; pages = Math.max(1, Math.ceil(data.total / data.limit));
+        el('pageLabel').textContent = `${page} / ${pages} (${data.total} tagihan)`;
+        el('prev').disabled = page <= 1; el('next').disabled = page >= pages;
+        const tbody = el('billRows'); tbody.replaceChildren();
+        for (const row of data.rows) {
+          const tr = document.createElement('tr');
+          for (const value of [row.id, row.restaurant, row.people ?? '-', `Rp ${fmt(row.total)}`, new Date(row.created_at).toLocaleString('id-ID')]) text(tr, 'td', value);
+          const td = document.createElement('td'), btn = text(td, 'button', 'Lihat', 'btn btn-secondary'); btn.type = 'button'; btn.dataset.billId = row.id; tr.append(td); tbody.append(tr);
+        }
+        if (!data.rows.length) { const tr = document.createElement('tr'); const td = text(tr, 'td', 'Tidak ada tagihan yang cocok.'); td.colSpan = 6; tbody.append(tr); }
+        message.textContent = '';
+      } catch (err) { if (requestId === requestNumber) message.textContent = err.message || 'Gagal memuat data'; }
+    }
+    async function detail(id) {
+      const panel = el('detailPanel'), root = el('detailContent'); panel.hidden = false; root.replaceChildren(); text(root, 'p', 'Memuat rincian...');
+      try {
+        const res = await fetch(`/api/admin/detail?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+        if (res.status === 401) { location.reload(); return; }
+        const result = await res.json(); if (!res.ok) throw new Error(result.error || 'Gagal memuat rincian');
+        const b = result.bill, d = b.bill_data || {}; root.replaceChildren();
+        const meta = document.createElement('div'); meta.className = 'admin-detail-meta';
+        for (const [label, value] of [['ID', b.id], ['Restoran', b.restaurant], ['Tanggal', new Date(b.created_at).toLocaleString('id-ID')], ['Metode', d.m], ['Pemesan', d.tp], ['Total Pesanan', `Rp ${fmt(d.to)}`], ['Diskon', `Rp ${fmt(d.disc)}`], ['Ongkir', `Rp ${fmt(d.ship)}`], ['Pajak', `Rp ${fmt(d.tax)}`], ['Biaya Lain', `Rp ${fmt(d.other)}`], ['Grand Total', `Rp ${fmt(d.gt)}`]]) {
+          const line = document.createElement('div'); text(line, 'strong', `${label}: `); text(line, 'span', value); meta.append(line);
+        }
+        root.append(meta); text(root, 'h3', 'Rincian Pemesan');
+        for (const person of (Array.isArray(d.p) ? d.p : [])) {
+          const section = document.createElement('section'); section.className = 'admin-detail-person';
+          text(section, 'strong', `${person.n || 'Tanpa Nama'} · Rp ${fmt(person.f)}`);
+          if (person.o) text(section, 'p', person.o);
+          const breakdown = person.breakdown;
+          if (breakdown?.items && Array.isArray(breakdown.items)) {
+            for (const item of breakdown.items) text(section, 'p', `${item.name || 'Pesanan'} ×${item.qty ?? 1} | Harga asli Rp ${fmt(item.original)} | Diskon Rp ${fmt(item.discount)} | Setelah diskon Rp ${fmt(item.afterDiscount)}`, 'admin-detail-item');
+            text(section, 'p', `Subtotal Rp ${fmt(breakdown.subtotal)} | Diskon Rp ${fmt(breakdown.discount)} | Ongkir Rp ${fmt(breakdown.shipping)} | Pajak Rp ${fmt(breakdown.tax)} | Biaya lain Rp ${fmt(breakdown.other)}`);
+          } else text(section, 'p', 'Rincian harga per makanan belum tersedia untuk tagihan ini.');
+          root.append(section);
+        }
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) { root.replaceChildren(); text(root, 'p', err.message || 'Gagal memuat rincian'); }
+    }
+    if (el('dashboard')) {
+      load();
+      el('filterForm').addEventListener('submit', e => { e.preventDefault(); page = 1; load(); });
+      el('resetFilters').addEventListener('click', () => { el('filterForm').reset(); page = 1; load(); });
+      el('prev').addEventListener('click', () => { if(page > 1) { page--; load(); } });
+      el('next').addEventListener('click', () => { if(page < pages) { page++; load(); } });
+      el('billRows').addEventListener('click', e => { const btn = e.target.closest('[data-bill-id]'); if(btn) detail(btn.dataset.billId); });
+      el('closeDetail').addEventListener('click', () => { el('detailPanel').hidden = true; });
+      el('logout').addEventListener('click', async () => { await fetch('/api/admin/logout', { method: 'POST' }); location.reload(); });
+    }
+  </script>
+</BaseLayout>

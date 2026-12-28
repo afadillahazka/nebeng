@@ -1,0 +1,167 @@
+<div id="formView">
+  <datalist id="peopleNames"></datalist>
+  <section class="receipt" id="historyBox" hidden>
+    <div class="section-label">Tagihan Terakhir</div>
+    <div id="historyList"></div>
+  </section>
+  <section class="receipt">
+    <div class="section-label">Tipe Tagihan</div>
+    <div class="pay-mode" role="radiogroup" aria-label="Tipe tagihan">
+      <label class="pay-opt"><input type="radio" name="billType" value="single" checked> <span>Satu tempat<small class="opt">Resto, jajan, belanja, atau jalan-jalan di satu lokasi</small></span></label>
+      <label class="pay-opt"><input type="radio" name="billType" value="multi"> <span>Beberapa tempat<small class="opt">Tiap tempat punya pesanan dan penalangnya sendiri</small></span></label>
+    </div>
+  </section>
+  <div id="singleForm">
+  <section class="receipt">
+  <div class="field">
+  <label for="restaurant">Nama Resto</label>
+
+  <input
+    id="restaurant"
+    placeholder="mis. Sate Pak Kumis"
+    required
+    aria-describedby="restaurantWarning"
+  >
+
+  <div
+    id="restaurantWarning"
+    class="warning-note"
+    style="display: none;"
+    role="alert"
+  >
+    Nama Resto wajib diisi.
+  </div>
+</div>
+</section>
+  <section class="receipt">
+    <div class="section-label">Daftar Pesanan</div>
+    <p class="field-hint">Masukkan nama dan harga satuan. Jumlah porsi dihitung dari pesanan yang dipilih tiap pemesan.</p>
+    <table id="ordersTable" class="responsive-table"><thead><tr><th>Pesanan</th><th style="text-align:right">Harga Satuan</th><th></th></tr></thead><tbody id="ordersBody" class="orders-body"></tbody></table>
+    <button type="button" class="btn btn-add" id="addOrderBtn">+ Tambah Pesanan</button>
+  </section>
+  <section class="receipt">
+    <div class="section-label">Pemesan</div>
+    <p class="field-hint">Pilih pesanan di baris tiap pemesan. Untuk satu porsi yang dibagi, pilih semua orangnya lalu tekan "Bagi 1 porsi rata"; tombol −/+ mengubah jumlah porsi total.</p>
+    <table id="peopleTable" class="responsive-table"><thead><tr><th>Nama</th><th>Pesanan</th><th class="payto-col payto-cell is-off">Bayar ke</th><th style="text-align:right">Final</th><th></th></tr></thead><tbody id="peopleBody" class="people-body"></tbody></table>
+    <button type="button" class="btn btn-add" id="addPersonBtn">+ Tambah Pemesan</button>
+    <div id="warningArea" aria-live="polite"></div>
+  </section>
+  <section class="receipt">
+    <div class="section-label">Biaya</div>
+    <div class="field row-fields">
+      <div><label for="discount">(-) Diskon</label><input type="text" inputmode="numeric" class="rupiah-input f-discount" id="discount" value="0" /></div>
+      <div><label for="shipping">(+) Ongkos Kirim</label><input type="text" inputmode="numeric" class="rupiah-input f-shipping" id="shipping" value="0" /></div>
+      <div><label for="otherFee">(+) Biaya Lain</label><input type="text" inputmode="numeric" class="rupiah-input f-other" id="otherFee" value="0" /></div>
+      <div><label for="tax">(+) Pajak</label><input type="text" inputmode="numeric" class="rupiah-input f-tax" id="tax" value="0" /></div>
+    </div>
+    <div class="field"><label for="method">Metode Pembagian</label><select id="method" class="f-method"><option>Pro-rate</option><option>Average</option></select></div>
+  </section>
+  <section class="receipt">
+    <div class="section-label">Bayar ke</div>
+    <div class="pay-mode" role="radiogroup" aria-label="Jumlah penerima pembayaran">
+      <label class="pay-opt"><input type="radio" name="payMode" value="single" checked> Bayar ke 1 orang</label>
+      <label class="pay-opt"><input type="radio" name="payMode" value="multi"> Bayar ke 2 orang atau lebih</label>
+    </div>
+    <datalist id="payeeOptions"></datalist>
+    <div id="paySingle">
+    <div class="field"><label for="payToName">Nama penerima</label><input id="payToName" placeholder="Nama penerima" /></div>
+    <div class="field row-fields-2"><div><label for="payToAccount">No. Rekening <span class="opt">(opsional)</span></label><input id="payToAccount" inputmode="numeric" placeholder="mis. 1234567890" /></div><div><label for="payToBank">Bank <span class="opt">(opsional)</span></label><input id="payToBank" placeholder="mis. BCA" /></div></div>
+    </div>
+    <div id="payMulti" class="is-off">
+      <p class="field-hint">Penerima muncul otomatis dari kolom "Bayar ke" di bagian Pemesan.</p>
+      <div id="payeeCards"></div>
+    </div>
+  </section>
+  <section class="receipt">
+    <div class="summary-row"><span class="label">Jumlah Pemesan</span><span class="value" id="totalPeople">0</span></div>
+    <div class="summary-row"><span class="label">Total Pesanan</span><span class="value" id="totalOrder">0</span></div>
+    <div class="summary-row"><span class="label">Diskon</span><span class="value" id="totalDiscount">0</span></div>
+    <div class="summary-row"><span class="label">Ongkos Kirim</span><span class="value" id="totalShipping">0</span></div>
+    <div class="summary-row"><span class="label">Biaya Lain</span><span class="value" id="totalOtherFee">0</span></div>
+    <div class="summary-row"><span class="label">Pajak</span><span class="value" id="totalTax">0</span></div>
+    <div class="summary-row total"><span>Grand Total</span><span class="value" id="grandTotal">0</span></div>
+    <button
+  type="button"
+  class="btn btn-save"
+  id="saveBtn"
+>
+  Split the bill!
+</button>
+<p class="field-hint save-hint" id="saveHint" aria-live="polite"></p>
+
+<button
+  type="button"
+  class="btn btn-secondary"
+  id="clearDraftBtn"
+  style="width:100%;margin-top:10px;"
+>
+  Mulai Baru
+</button>
+  </section>
+  </div>
+  <div id="multiForm" class="is-off">
+    <section class="receipt">
+      <div class="field"><label for="eventName">Nama Acara</label><input id="eventName" placeholder="mis. Jalan-jalan Bandung" required></div>
+      <p class="field-hint">Daftar orang cukup diketik sekali, nama yang sama otomatis disarankan di tempat lain.</p>
+    </section>
+    <div id="places"></div>
+    <section class="receipt"><button type="button" class="btn btn-add" id="addPlaceBtn">+ Tambah Tempat</button></section>
+    <section class="receipt">
+      <div class="section-label">Siapa Bayar ke Siapa</div>
+      <label class="pay-opt"><input type="checkbox" id="netToggle" checked> <span>Saling kurangi utang<small class="opt">Kalau A utang ke B dan B utang ke A, cukup satu transfer.</small></span></label>
+      <div id="multiPreview"></div>
+      <div class="summary-row total"><span>Grand Total</span><span class="value" id="grandTotal2">0</span></div>
+      <button type="button" class="btn btn-save" id="saveBtn2">Split the bill!</button>
+      <p class="field-hint save-hint" id="saveHint2" aria-live="polite"></p>
+      <button type="button" class="btn btn-secondary" id="clearDraftBtn2" style="width:100%;margin-top:10px;">Mulai Baru</button>
+    </section>
+  </div>
+  <div class="sticky-bar" id="stickyBar" aria-hidden="true" inert>
+    <div class="sticky-total">
+      <small>Total</small>
+      <strong>Rp <span id="stickyTotal">0</span></strong>
+    </div>
+    <button type="button" class="btn btn-save" id="stickySaveBtn">Split the bill!</button>
+  </div>
+</div>
+<!-- CUSTOM RESET CONFIRMATION -->
+<div
+  id="resetOverlay"
+  class="reset-overlay"
+  hidden
+>
+  <section
+    class="reset-box"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="resetTitle"
+    aria-describedby="resetDescription"
+  >
+    <div class="section-label" id="resetTitle">
+      Mulai Baru?
+    </div>
+
+    <p id="resetDescription" class="reset-description">
+      Hapus semua isian dan mulai tagihan baru?
+      Data yang belum dibagikan akan hilang.
+    </p>
+
+    <div class="reset-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        id="cancelResetBtn"
+      >
+        Batal
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-reset-confirm"
+        id="confirmResetBtn"
+      >
+        Ya, Mulai Baru
+      </button>
+    </div>
+  </section>
+</div>

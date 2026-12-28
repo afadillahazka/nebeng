@@ -1,0 +1,15 @@
+<div id="updatePopup" class="update-overlay" aria-hidden="true">
+  <section class="update-box" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+    <div class="section-label" id="updateTitle">Update V2</div>
+    <p class="field-hint">Ada beberapa pembaruan di cara hitung tagihan:</p>
+    <ul class="update-list">
+      <li>Qty pesanan dihitung otomatis dari jumlah porsi yang dipilih tiap pemesan.</li>
+      <li>Harga final mengikuti metode pembagian, diskon, ongkir, pajak, dan biaya lain.</li>
+      <li>Sisa pembulatan dibagikan agar total tagihan cocok dengan Grand Total.</li>
+      <li>Nama pemesan harus unik dan semua pesanan perlu dialokasikan sebelum split.</li>
+    </ul>
+<button type="button" class="btn btn-save" id="closeUpdatePopup">
+  Tutup (<span id="popupCountdown">10</span>)
+</button>
+  </section>
+</div>
